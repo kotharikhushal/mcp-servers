@@ -5,6 +5,7 @@ Personal MCP servers, one folder each, each published as a Docker image to GitHu
 | Folder | What it does | Image |
 |---|---|---|
 | [`health-mcp`](health-mcp) | Pixel Watch / Health Connect data (steps, heart rate, sleep, weight, blood pressure, food, workouts) for Claude | `ghcr.io/kotharikhushal/health-mcp` |
+| [`firefly-mcp`](firefly-mcp) | Firefly III (read, add, edit, delete) for Claude | third party: `ghcr.io/yakupemreyerli/mcp-firefly-iii` (pinned) |
 
 ## How changes reach the server
 1. Claude opens a pull request. CI runs the unit tests and an end-to-end test (real server, mock login provider, real MCP client).
@@ -28,7 +29,7 @@ done
 ```
 
 `docker compose up -d` leaves a container alone when its image has not changed. Add each new server's
-folder to the list. This avoids giving a third-party updater access to the Docker socket.
+folder to the list, except pinned third-party images such as `firefly-mcp`. This avoids giving a third-party updater access to the Docker socket.
 To roll back, pin the compose file to an earlier `:<commit sha>` tag and run `docker compose up -d`.
 
 ## First publish
