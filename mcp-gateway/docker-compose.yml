@@ -1,0 +1,68 @@
+name: mcp-gateway
+
+x-gate: &gate
+  image: ghcr.io/sigbit/mcp-auth-proxy:2.11.0
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - mcp-private
+  healthcheck:
+    test: ["CMD", "curl", "-fs", "http://localhost:8080/healthz"]
+    interval: 30s
+    timeout: 5s
+    retries: 3
+
+x-env: &env
+  NO_AUTO_TLS: "true" # the reverse proxy in front handles TLS
+  LISTEN: ":8080"
+  DATA_PATH: /data
+
+services:
+  gramps:
+    <<: *gate
+    container_name: mcp-gate-gramps
+    environment:
+      <<: *env
+      EXTERNAL_URL: ${GRAMPS_URL:?run setup.sh first}
+      PASSWORD: ${GRAMPS_GATE_PASSWORD:?run setup.sh first}
+    command: ["http://gramps-web-mcp:8080"]
+    ports:
+      - "${GRAMPS_PORT:?run setup.sh first}:8080"
+    volumes:
+      - ./data/gramps:/data
+
+  paperless:
+    <<: *gate
+    container_name: mcp-gate-paperless
+    environment:
+      <<: *env
+      EXTERNAL_URL: ${PAPERLESS_URL:?run setup.sh first}
+      PASSWORD: ${PAPERLESS_GATE_PASSWORD:?run setup.sh first}
+    command: ["http://Paperless-NGX-MCP:3000"]
+    ports:
+      - "${PAPERLESS_PORT:?run setup.sh first}:8080"
+    volumes:
+      - ./data/paperless:/data
+
+  nextcloud:
+    <<: *gate
+    container_name: mcp-gate-nextcloud
+    environment:
+      <<: *env
+      EXTERNAL_URL: ${NEXTCLOUD_URL:?run setup.sh first}
+      PASSWORD: ${NEXTCLOUD_GATE_PASSWORD:?run setup.sh first}
+    command: ["http://MCP-Nextcloud:8000"]
+    ports:
+      - "${NEXTCLOUD_PORT:?run setup.sh first}:8080"
+    volumes:
+      - ./data/nextcloud:/data
+
+networks:
+  mcp-private:
+    external: true
