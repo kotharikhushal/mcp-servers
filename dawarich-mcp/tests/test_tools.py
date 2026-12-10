@@ -106,3 +106,18 @@ def test_errors_never_echo_key():
     with pytest.raises(Exception) as e:
         call(boom, "get_stats")
     assert "secret-key" not in str(e.value)
+
+
+def test_says_original_request_was_https():
+    f = Fake()
+    payload(call(f, "get_stats"))
+    assert f.calls[0].headers["x-forwarded-proto"] == "https"
+
+
+def test_redirect_is_an_error_not_ok():
+    def redirect(req):
+        return httpx.Response(301, headers={"Location": "https://dawarich.test" + req.url.path})
+    with pytest.raises(Exception, match="redirected"):
+        out = call(redirect, "get_stats")
+        text = (out[0] if isinstance(out, tuple) else out)[0].text
+        raise RuntimeError(text)
