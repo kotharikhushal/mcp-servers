@@ -1,0 +1,17 @@
+# Runs the published image. Updates arrive by pulling a new image (see the repo README).
+# No sign-in of its own: reachable only through mcp-gate-facet on the mcp-private network.
+services:
+  facet-mcp:
+    image: ghcr.io/kotharikhushal/facet-mcp:latest
+    container_name: facet-mcp
+    restart: unless-stopped
+    env_file: .env
+    networks: [mcp-private]   # never add a port mapping: that would bypass the sign-in
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  mcp-private:
+    external: true

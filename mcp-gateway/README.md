@@ -8,6 +8,13 @@ Puts a sign-in in front of MCP servers, using
 | `mcp-gate-gramps` | `gramps-web-mcp` |
 | `mcp-gate-paperless` | `Paperless-NGX-MCP` |
 | `mcp-gate-nextcloud` | `MCP-Nextcloud` |
+| `mcp-gate-immich` | `immich-mcp` ([folder](../immich-mcp)) |
+| `mcp-gate-dawarich` | `dawarich-mcp` ([folder](../dawarich-mcp)) |
+| `mcp-gate-facet` | `facet-mcp` ([folder](../facet-mcp)) |
+
+The last three are installed by `add-servers.sh` (below). Their MCP containers come from this repo's
+compose files and never get a port. AirTrail needs no gateway: it has its own sign-in
+([`airtrail-mcp`](../airtrail-mcp)).
 
 Each gateway takes over the host port its MCP server used, so reverse proxy routes and
 connector addresses stay the same. The MCP containers move to a private network with no
@@ -37,9 +44,33 @@ bash setup.sh
 Never publish a port on the MCP containers again: that bypasses the sign-in.
 Each MCP container must reach its app by IP or public address, not by container name.
 
+## Add Immich, Dawarich and Facet (Unraid terminal)
+
+The gateway must already be installed (above). Have the three API keys ready: each server's README
+says where to create it.
+
+```bash
+cd /mnt/cache/appdata/mcp-gateway
+for f in docker-compose.yml add-servers.sh; do
+  curl -fsSLO "https://raw.githubusercontent.com/kotharikhushal/mcp-servers/main/mcp-gateway/$f"
+done
+bash add-servers.sh            # or: bash add-servers.sh facet
+```
+
+For each server it creates `/mnt/cache/appdata/<name>-mcp` with its compose file and `.env`, asks for
+the API key (hidden, stored only in that `.env`), starts the MCP container on `mcp-private`, adds a
+port (9111, 9112, 9113 unless taken), public address and random password to the gateway's `.env`,
+starts the gateway and checks for `OK ... refused (401)`. Then add each address in Pangolin (next
+section, target `192.168.0.202:<port>`) and connect it in Claude with **Sign in now**.
+
+The new `docker-compose.yml` also carries the image digest pin that was only on Tower before.
+The new gateways use compose profiles, so `up.sh` and plain `docker compose up -d` leave them alone.
+For the auto-update script, add `/mnt/cache/appdata/dawarich-mcp` and `/mnt/cache/appdata/facet-mcp`
+(this repo's images). Leave out `immich-mcp`, which is pinned.
+
 ## Reverse proxy (Pangolin)
 
-For each of the three resources: sign-in **off** (Claude cannot pass it), rules **on**:
+For each gateway resource: sign-in **off** (Claude cannot pass it), rules **on**:
 
 | Priority | Action | Match | Value |
 |---|---|---|---|
@@ -66,5 +97,5 @@ From mobile data, the same addresses must be refused by the reverse proxy.
   `mcp-gateway` with **External folder** `/mnt/cache/appdata/mcp-gateway`.
 - `.env` and `data/` hold passwords and signing keys. Keep them private.
 - The login page has no rate limit of its own. Keep the long random passwords.
-- To pin the image, run `docker image inspect --format '{{index .RepoDigests 0}}'
-  ghcr.io/sigbit/mcp-auth-proxy:2.11.0` and put the result in `docker-compose.yml`.
+- The image is pinned by digest in `docker-compose.yml`. To update, pull the new tag, read the release
+  notes, and replace the tag and digest (`docker image inspect --format '{{index .RepoDigests 0}}' <image>`).

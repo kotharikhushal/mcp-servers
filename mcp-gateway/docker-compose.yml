@@ -1,7 +1,7 @@
 name: mcp-gateway
 
 x-gate: &gate
-  image: ghcr.io/sigbit/mcp-auth-proxy:2.11.0
+  image: ghcr.io/sigbit/mcp-auth-proxy:2.11.0@sha256:23a2feee0322dda0f81c83b746666f7271c44626f0176ae7abb362ac217d4d73
   restart: unless-stopped
   read_only: true
   tmpfs:
@@ -62,6 +62,48 @@ services:
       - "${NEXTCLOUD_PORT:?run setup.sh first}:8080"
     volumes:
       - ./data/nextcloud:/data
+
+  immich:
+    <<: *gate
+    container_name: mcp-gate-immich
+    profiles: [immich]   # started by add-servers.sh once its settings are in .env
+    environment:
+      <<: *env
+      EXTERNAL_URL: ${IMMICH_URL:-}
+      PASSWORD: ${IMMICH_GATE_PASSWORD:-}
+    command: ["http://immich-mcp:5000"]
+    ports:
+      - "${IMMICH_PORT:-}:8080"
+    volumes:
+      - ./data/immich:/data
+
+  dawarich:
+    <<: *gate
+    container_name: mcp-gate-dawarich
+    profiles: [dawarich]   # started by add-servers.sh once its settings are in .env
+    environment:
+      <<: *env
+      EXTERNAL_URL: ${DAWARICH_URL:-}
+      PASSWORD: ${DAWARICH_GATE_PASSWORD:-}
+    command: ["http://dawarich-mcp:8000"]
+    ports:
+      - "${DAWARICH_PORT:-}:8080"
+    volumes:
+      - ./data/dawarich:/data
+
+  facet:
+    <<: *gate
+    container_name: mcp-gate-facet
+    profiles: [facet]   # started by add-servers.sh once its settings are in .env
+    environment:
+      <<: *env
+      EXTERNAL_URL: ${FACET_URL:-}
+      PASSWORD: ${FACET_GATE_PASSWORD:-}
+    command: ["http://facet-mcp:8000"]
+    ports:
+      - "${FACET_PORT:-}:8080"
+    volumes:
+      - ./data/facet:/data
 
 networks:
   mcp-private:

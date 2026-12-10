@@ -1,0 +1,23 @@
+# Third-party image: https://github.com/barryw/ImmichMCP (needs Immich 3.x; Tower runs 3.4.2)
+# The version is pinned on purpose. Do not add this folder to the auto-update script.
+# No sign-in of its own: reachable only through mcp-gate-immich on the mcp-private network.
+services:
+  immich-mcp:
+    image: ghcr.io/barryw/immichmcp:v3.3.5   # add @sha256:... after the first pull (see README)
+    container_name: immich-mcp
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      IMMICH_TOOL_MODE: gateway      # fewer, grouped tools: recommended for remote clients
+      DOWNLOAD_MODE: base64          # Immich URLs are internal, so send pictures inline
+      MAX_INLINE_DOWNLOAD_BYTES: "5242880"
+      MCP_LOG_LEVEL: Warning
+    networks: [mcp-private]   # never add a port mapping: that would bypass the sign-in
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  mcp-private:
+    external: true
